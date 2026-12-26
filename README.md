@@ -130,6 +130,13 @@ architectures on the first half of the series and keeps their standard
 12-step-input/12-step-output setup. Because the training budgets differ, the
 artifact reports the tracks separately.
 
+The archived supervised results used interpolation across the training and
+validation series, which could fill missing inputs using future targets.
+New runs interpolate only within each 12-step input and skip training and
+validation windows with missing targets or a sensor with no input observations.
+The 40 test origins are unchanged. Retrain both traffic models to measure
+the effect on their scores.
+
 This expands METR-LA to 40 non-overlapping daily forecast origins and adds a
 context-only ridge autoregression, a DCRNN-style dual-random-walk diffusion
 ridge, and a deterministically shuffled-graph control. The graph ridge is a

@@ -114,7 +114,11 @@ def _window_arrays(
     x_staeformer: list[np.ndarray] = []
     targets: list[np.ndarray] = []
     for origin in origins:
-        speed = values[:, origin - INPUT_STEPS : origin].T
+        history = values[:, origin - INPUT_STEPS : origin]
+        actual = values[:, origin : origin + HORIZON]
+        if np.any(actual <= 0) or np.any(np.all(history <= 0, axis=1)):
+            continue
+        speed = interpolate_zero_markers(history).T if np.any(history <= 0) else history.T
         scaled = (speed - mean) / std
         x_dcrnn.append(
             np.stack([scaled, tod[origin - INPUT_STEPS : origin]], axis=-1)
@@ -129,7 +133,9 @@ def _window_arrays(
                 axis=-1,
             )
         )
-        targets.append(values[:, origin : origin + HORIZON].T[..., None])
+        targets.append(actual.T[..., None])
+    if not targets:
+        raise ValueError("no usable supervised windows with observed targets")
     return (
         np.asarray(x_dcrnn, dtype=np.float32),
         np.asarray(x_staeformer, dtype=np.float32),
@@ -145,11 +151,12 @@ def prepare_supervised_data(
 ) -> SupervisedData:
     if not 0 < validation_fraction < 0.5:
         raise ValueError("validation_fraction must be between 0 and 0.5")
-    prefix = interpolate_zero_markers(panel.target_values[:, :selection_end])
+    prefix = panel.target_values[:, :selection_end]
     train_end = int(selection_end * (1 - validation_fraction))
     validation_end = selection_end
-    mean = float(prefix[:, :train_end].mean())
-    std = float(prefix[:, :train_end].std())
+    training = interpolate_zero_markers(prefix[:, :train_end])
+    mean = float(training.mean())
+    std = float(training.std())
     if std <= 0:
         raise ValueError("training standard deviation must be positive")
 

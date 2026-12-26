@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 
@@ -11,6 +13,7 @@ from metr_model_comparison import (
     calendar_features,
     load_timesfm_origin_metrics,
     merge_origin_metrics,
+    prepare_supervised_data,
 )
 
 
@@ -36,6 +39,29 @@ def test_window_arrays_preserve_shapes_and_raw_targets() -> None:
     np.testing.assert_array_equal(
         targets[0, :, :, 0], values[:, INPUT_STEPS : INPUT_STEPS + HORIZON].T
     )
+
+
+def test_supervised_missing_inputs_do_not_use_validation_targets() -> None:
+    values = np.arange(1, 121, dtype=np.float32)[None, :]
+    values[0, 79] = 0
+    values[0, 92] = 0
+    timestamps = pd.date_range("2026-01-01", periods=120, freq="5min")
+    panel = SimpleNamespace(target_values=values, target_names=["a"], origins=[108])
+    before = prepare_supervised_data(panel, timestamps, selection_end=100)
+    values[0, 80] += 40
+    after = prepare_supervised_data(panel, timestamps, selection_end=100)
+
+    assert before.mean == after.mean
+    assert before.std == after.std
+    # Only origin 80 has a complete validation horizon, ending before marker 92.
+    assert len(before.validation) == 1
+    assert len(before.train) == 56
+    for feature in (0, 1):
+        np.testing.assert_array_equal(
+            before.validation[0][feature], after.validation[0][feature]
+        )
+    assert before.validation[0][2][0, 0, 0] == 81
+    assert after.validation[0][2][0, 0, 0] == 121
 
 
 def test_merge_origin_metrics_requires_identical_origins() -> None:
