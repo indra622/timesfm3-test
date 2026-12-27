@@ -1,5 +1,7 @@
 # TimesFM 3 다변량 예측 기능의 실증 평가
 
+> **이전 판** 이 판의 교통 모델 학습과 검증 입력에 미래 값이 섞였다. 수정한 결과는 [v11 정정판](<TimesFM 3 다변량 예측 실증 연구리포트 v11.md>) 7.7절을 참조한다.
+
 ## 합성 검증에서 METR-LA 16센서·40-origin 모델 비교까지
 
 > **사용 경계.** TimesFM 소스 코드는 Apache-2.0이지만, TimesFM 3 사전학습 가중치는 `timesfm-non-commercial-license-v1.0`에 따라 **비상업·비프로덕션 용도로만** 사용할 수 있다.[^timesfm3-repo][^timesfm3-model] 본 연구의 모든 실험은 로컬 평가 목적이며, 어떤 결과도 상업·운영 배포의 근거로 사용하지 않는다.
@@ -362,7 +364,7 @@ Google 고정 TimesFM source, 공식 FEV wrapper, fev 0.9.0, tasks 커밋 `ae3e1
 | DCRNN − TimesFM 3 다변량 | +6.05% | TimesFM 24/40 | +0.16577 | [−0.00637, 0.37115] | 평균은 TimesFM이 낮으나 **우열 미확정** |
 | STAEformer − TimesFM 3 다변량 | +8.08% | TimesFM 23/40 | +0.22626 | [0.03848, 0.44644] | 이 패널에서 TimesFM이 낮음 |
 
-![METR-LA 모델 비교](assets/timesfm3-metr-la-model-comparison.png)
+![METR-LA 모델 비교](assets/timesfm3-metr-la-model-comparison-20260902.png)
 
 *그림 4. 위: 7개 방법의 40-origin 평균 MAE와 표준편차(파랑 zero-shot TimesFM 3, 주황 zero-shot Chronos-2, 초록 supervised). 아래: origin별 MAE. supervised 모델은 어려운 origin(18, 36)에서 분산이 더 컸다. 두 트랙은 학습 예산이 다르므로 한 줄의 순위표로 읽지 않는다.*
 

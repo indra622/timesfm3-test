@@ -1,12 +1,12 @@
 # TimesFM 3 다변량 예측 기능의 실증 평가
 
-## 합성 검증에서 METR-LA 16센서·40-origin 모델 비교까지
+## 합성 검증에서 METR-LA 16센서·40-origin 모델 비교까지 (2026-12-27 정정)
 
 > **사용 경계.** TimesFM 소스 코드는 Apache-2.0이지만, TimesFM 3 사전학습 가중치는 `timesfm-non-commercial-license-v1.0`에 따라 **비상업·비프로덕션 용도로만** 사용할 수 있다.[^timesfm3-repo][^timesfm3-model] 본 연구의 모든 실험은 로컬 평가 목적이며, 어떤 결과도 상업·운영 배포의 근거로 사용하지 않는다.
 
 # 초록
 
-Google이 2026년 8월 말 공개한 TimesFM 3는 여러 타깃과 과거 전용·미래까지 아는 공변량을 한 번의 추론으로 처리하는 다변량 zero-shot 예측을 새 기능으로 내세운다.[^timesfm3-release] 본 연구는 그 기능이 실제 공개 데이터에서 **반복 가능한 이득**을 내는지, 어떤 조건에서 그런지, 직접 경쟁 zero-shot 모델과 교통 전용 supervised 모델에 비해 어디쯤인지를 하루 동안 진행한 일곱 단계의 로컬 실험으로 검증한다. 정답 효과를 알고 설계한 합성 데이터의 인터페이스 확인에서는, 미래 프로모션 공변량을 받은 모델이 프로모션 반응을 설계값 32.8/21.0에 가까운 32.55/21.74로 재현했다(MAE 단변량 6.4724 → 2.4358, 단 이 차이는 설계에서 비롯한 것이며 성능 증거가 아니다). 실제 데이터의 첫 단일 holdout에서는 M5 판매량이 계절 naive 대비 22.1% 개선됐지만 Beijing PM2.5의 급격한 저농도 전환에서는 다변량·공변량 입력이 오히려 악화됐다. 이 결과를 근거로 평가를 재설계해, M5를 같은 SKU×3개 매장 rolling-origin으로, METR-LA를 인접 센서 대 원거리 대조군 rolling-origin으로 재구성했다. 누수 없는 센서 선택과 40개 비중첩 origin으로 확장한 METR-LA에서 공동 다변량 예측은 단변량보다 MAE가 1.38% 낮았고(30/40 승), 7-origin moving-block bootstrap 95% 구간 `[-0.05924, -0.01140]`이 0을 배제했다. 인접 센서 입력은 1.73% 개선(29/40 승, 구간 `[-0.07666, -0.01388]`)인 반면 원거리 대조군은 0.17% 개선에 그쳐 구간이 0을 포함했다. 같은 16센서·40 origin에서 TimesFM 3 다변량 MAE 2.57554는 Chronos-2 다변량 2.71788보다 5.24% 낮았고(28/40 승, 구간 `[-0.19343, -0.09510]`), 로컬 학습한 DCRNN 2.74131과는 구간 `[-0.00637, 0.37115]`이 0을 포함해 우열을 확정하지 못했으며, STAEformer 2.80180보다는 낮았다. FEV-Bench 다변량 3개 task는 Google 공개 SQL과 평균 절대 2.38% 차이로 근접 재현됐다. 1차 결론은 다음으로 고정한다. **TimesFM 3의 다변량 모드는 유효하며 cross-series 신호가 있을 때 작지만 반복되는 이득을 낸다. 같은 16센서 METR-LA zero-shot 패널에서 Chronos-2보다 우수했다. 그러나 이것이 DCRNN·STAEformer에 대한 일반적 우위나, 다변량 입력이 항상 도움이 된다는 뜻은 아니다.**
+Google이 2026년 8월 말 공개한 TimesFM 3는 여러 타깃과 과거 전용·미래까지 아는 공변량을 한 번의 추론으로 처리하는 다변량 zero-shot 예측을 새 기능으로 내세운다.[^timesfm3-release] 공개 자료에서 이득이 반복되는 조건을 찾고 다른 예측 모델과 비교했다. 정답 효과를 알고 설계한 합성 데이터의 인터페이스 확인에서는, 미래 프로모션 공변량을 받은 모델이 프로모션 반응을 설계값 32.8/21.0에 가까운 32.55/21.74로 재현했다(MAE 단변량 6.4724 → 2.4358, 단 이 차이는 설계에서 비롯한 것이며 성능 증거가 아니다). 실제 데이터의 첫 단일 holdout에서는 M5 판매량이 계절 naive 대비 22.1% 개선됐지만 Beijing PM2.5의 급격한 저농도 전환에서는 다변량·공변량 입력이 오히려 악화됐다. 이 결과를 근거로 평가를 재설계해, M5를 같은 SKU×3개 매장 rolling-origin으로, METR-LA를 인접 센서 대 원거리 대조군 rolling-origin으로 재구성했다. 누수 없는 센서 선택과 40개 비중첩 origin으로 확장한 METR-LA에서 공동 다변량 예측은 단변량보다 MAE가 1.38% 낮았고(30/40 승), 7-origin moving-block bootstrap 95% 구간 `[-0.05924, -0.01140]`이 0을 배제했다. 인접 센서 입력은 1.73% 개선(29/40 승, 구간 `[-0.07666, -0.01388]`)인 반면 원거리 대조군은 0.17% 개선에 그쳐 구간이 0을 포함했다. 같은 16센서·40 origin에서 TimesFM 3 다변량 MAE 2.57554는 Chronos-2 다변량 2.71788보다 5.24% 낮았고(28/40 승, 구간 `[-0.19343, -0.09510]`), 학습과 검증 입력을 바로잡은 DCRNN은 2.70700, STAEformer는 2.85030였다. TimesFM은 STAEformer보다 오차가 낮았고 DCRNN과의 차이는 시드에 따라 판정이 달랐다. FEV-Bench 다변량 3개 task는 Google 공개 SQL과 평균 절대 2.38% 차이로 근접 재현됐다. 1차 결론은 다음으로 고정한다. **TimesFM 3의 다변량 모드는 유효하며 cross-series 신호가 있을 때 작지만 반복되는 이득을 낸다. 같은 16센서 METR-LA zero-shot 패널에서 Chronos-2보다 우수했다. 그러나 이것이 DCRNN·STAEformer에 대한 일반적 우위나, 다변량 입력이 항상 도움이 된다는 뜻은 아니다.**
 
 # 키워드
 
@@ -114,10 +114,10 @@ Beijing의 레짐 전환 해석, M5 대조군 해석, "16센서 선택이 탐색
 ## 5.3 누수 통제
 
 - **M5**: 상품·SKU 선택은 context 판매량만 사용했고 holdout 28일은 보지 않았다.
-- **Beijing**: context 결측만 선형 보간했고 holdout 정답은 보간하지 않았다. 미래에 관측된 실제 기상값은 공변량으로 넣지 않았다(누수).
+- **Beijing**은 예측 전 자료만 보간했다. 관측소를 고를 때 전체 기간의 결측 수를 썼지만 예측 직전까지 다시 세어도 같은 네 곳이었다. 미래 기상 관측값은 쓰지 않았다.
 - **METR-LA 10-origin**: 센서 선택에 결측 표지가 낮은 prefix(27,417 point, 전체의 80%)를 썼다. 평가 context보다 앞이지만 여유가 작았다.
 - **METR-LA 40-origin**: 실행 전 점검에서 최초 계산식의 선택 구간이 가장 이른 context와 겹칠 수 있음을 발견해, 선택을 전체 34,272 point의 **최초 50%인 17,136 point**로 제한했다. 가장 이른 평가 context 시작은 18,111 point로 **975 point** 떨어져 있다. 40개 horizon(2012-05-09 21:15 ~ 2012-06-25 11:20)은 서로 겹치지 않으며 최소 간격은 288 point(하루)다.[^expanded-detail]
-- **supervised 모델**: 센서 선택과 학습·validation 모두 최초 50% 안에서 수행했다(train 종료 13,708, validation 종료 17,136). checkpoint는 validation MAE로만 골랐고 평가 40개 origin은 모델 선택에 쓰지 않았다.[^comparison-result]
+- **교통 모델**은 시점 13,708 전까지 학습하고 17,136 전까지 검증했다. 각 입력 12칸 안에서만 빈칸을 채웠다. 한 센서라도 입력이 모두 비거나 정답 12칸 중 하나라도 비면 학습과 검증에서 그 구간을 뺐다. 학습 구간은 13,685개에서 10,669개로, 검증 구간은 3,417개에서 2,827개로 줄었다. 표준화는 학습 자료만 사용했다. 검증 MAE로 가중치를 골랐고 시험 40회는 그대로 뒀다.[^comparison-result]
 - **FEV**: task 정의·horizon·window·SQL 계산을 공식 wrapper 그대로 유지했다.
 
 ## 5.4 METR-LA 대조군 구성
@@ -300,7 +300,9 @@ context 7일(2,016 point), horizon 1시간(12 point), origin 10개(2012-06-14 ~ 
 
 **효과 크기의 보정.** 10-origin의 5–6% 이득은 40-origin에서 **1–2%**로 줄었다. 그러나 공동·인접 모드의 구간이 0 아래에 있어, 작은 평균 이득이 일부 극단 origin 하나 때문이 아니다. 이는 실패가 아니라 **주장이 더 정확히 보정된 것**이다. 원거리 대조군은 중립에 가까워졌으므로, 탐색 단계에서 제기한 "무관 입력은 항상 negative transfer를 만든다"는 강한 해석은 채택하지 않는다.
 
-### 그래프 진단 기준선
+### 그래프 진단 기준선 (수정 전 기록)
+
+> 세 회귀 모델은 시험 직전 과거 2,016칸을 한꺼번에 보간했다. 이 안에서 학습할 때 각 행의 정답이 직전 빈칸으로 들어간 사례가 40개 시험 모두에서 확인됐다. 예를 들어 첫 시험 전 훈련 시점 18,437의 정답만 65.5에서 105.5로 바꾸자 직전 입력이 64.96에서 84.96으로 달라졌다. 이처럼 직전 칸이 비고 정답 첫 칸이 관측된 행은 중복 포함 1,098,880개 중 3,208개였다. 최종 시험 정답은 사용하지 않았다. 아래 값은 36d9afa의 수정 대상에 속하지 않아 다시 측정하지 않았다.
 
 | 모델 | MAE (평균 ± 표준편차) | 단변량 대비 |
 |---|---:|---:|
@@ -314,7 +316,7 @@ context 7일(2,016 point), horizon 1시간(12 point), origin 10개(2012-06-14 ~ 
 | graph ridge − shuffled graph ridge | −0.14759 | [−0.24474, −0.04590] |
 | TimesFM 공동 − graph ridge | −0.69466 | [−0.92196, −0.48350] |
 
-실제 도로 그래프는 셔플 그래프보다 4.32% 좋았고 구간이 0 아래였다. 즉 **공식 도로 구조에는 예측 정보가 있다.** 그러나 graph ridge는 자기 이력 ridge보다 3.62% 나빠, 이 단순 선형 확산은 추가 변수의 비용을 상쇄하지 못했다. TimesFM 공동 예측은 graph ridge보다 21.24% 낮았지만(38/40 승), 이는 **선형 진단 기준선**에 대한 우위일 뿐 DCRNN에 대한 결론이 아니다. lag는 5·10·15·30·60·120·180·360분과 24시간, ridge alpha 10이며 test origin을 보지 않는 내부 튜닝은 하지 않았다.
+실제 도로 그래프는 셔플 그래프보다 4.32% 좋았고 구간이 0 아래였다. 다만 내부 학습 입력 문제가 있어 이 차이만으로 도로 구조의 효과를 확정하기 어렵다. 그러나 graph ridge는 자기 이력 ridge보다 3.62% 나빠, 이 단순 선형 확산은 추가 변수의 비용을 상쇄하지 못했다. TimesFM 공동 예측은 graph ridge보다 21.24% 낮았지만(38/40 승), 이는 **선형 진단 기준선**에 대한 우위일 뿐 DCRNN에 대한 결론이 아니다. lag는 5·10·15·30·60·120·180·360분과 24시간, ridge alpha 10이며 test origin을 보지 않는 내부 튜닝은 하지 않았다.
 
 ## 7.6 S3 FEV-Bench 외부 근접 재현
 
@@ -331,7 +333,7 @@ Google 고정 TimesFM source, 공식 FEV wrapper, fev 0.9.0, tasks 커밋 `ae3e1
 
 ## 7.7 S5 같은 16센서·40 origin에서의 모델 비교
 
-결과를 보기 전에 고정한 프로토콜로 실행했다. 40개 origin과 16개 타깃은 7.5절과 동일하다(JSON 대조로 확인).[^comparison-result]
+7.5절과 같은 16개 센서와 40개 시험 시점이다. 교통 모델만 다시 학습했다.[^comparison-result]
 
 ### Zero-shot 트랙 (7일 context 2,016 point, gradient 학습 없음)
 
@@ -346,27 +348,49 @@ Google 고정 TimesFM source, 공식 FEV wrapper, fev 0.9.0, tasks 커밋 `ae3e1
 
 | 모델 | MAE (평균 ± 표준편차) | RMSE | 파라미터 | 학습 | 최선 epoch / validation MAE |
 |---|---:|---:|---:|---|---|
-| DCRNN | 2.74131 ± 1.6836 | 4.8055 | 372,353 | CPU, 41 epoch, 약 25.0분 | 33 / 2.39496 |
-| STAEformer | 2.80180 ± 1.7472 | 4.8429 | 1,075,620 | MPS, 31 epoch, 약 14.95분 | 23 / 2.40654 |
+| DCRNN | 2.70700 ± 1.7366 | 4.7652 | 372,353 | CPU, 33 epoch, 약 21.9분 | 25 / 2.41431 |
+| STAEformer | 2.85030 ± 1.8292 | 4.9892 | 1,075,620 | MPS, 36 epoch, 약 14.4분 | 28 / 2.38758 |
 
-두 모델 모두 train window 13,685개, validation window 3,417개, validation MAE 8회 연속 비개선 시 조기 종료, **각 1 seed**다. 추론은 40 origin 합계 DCRNN 0.060초, STAEformer 0.029초였다.
+원래 시드는 20260902다. 배치 256, 최대 50회로 검증 MAE가 8회 연속 개선되지 않으면 멈췄다. 시험 40회 추론에 DCRNN 0.062초, STAEformer 0.040초가 걸렸다.
 
-### paired 비교 (block bootstrap 95% 구간)
+**정정 전후 시험 MAE (mph)**
 
-| 비교 (mode − reference) | 상대 차이 | 승 | 평균 차이 | 95% 구간 | 판정 |
+| 조건 | DCRNN | STAEformer |
+|---|---:|---:|
+| 수정 전 20260902 | 2.74131 | 2.80180 |
+| 수정 후 20260902 | 2.70700 | 2.85030 |
+| 변화량 (수정 후 − 전) | −0.03431 | +0.04849 |
+| 전후 차이의 95% 구간 | [−0.10138, 0.02337] | [−0.00220, 0.10534] |
+
+두 구간 모두 0을 포함한다. 보간과 구간 제외의 효과를 분리할 수 없다. TimesFM과 비교한 판정은 그대로다. DCRNN 평균은 두 Chronos-2보다 높았다가 낮아졌다.
+
+**수정 후 시드별 시험 MAE (mph)**
+
+| 시드 | DCRNN | STAEformer |
+|---|---:|---:|
+| 20260902 | 2.70700 | 2.85030 |
+| 20260903 | 2.78728 | 2.87945 |
+| 20260904 | 2.72306 | 2.81483 |
+| 평균 ± 시드 간 표본 표준편차 | 2.73912 ± 0.04248 | 2.84819 ± 0.03236 |
+
+TimesFM의 오차가 더 낮은 쪽으로 95% 구간이 0을 벗어난 경우는 DCRNN과 비교할 때 시드 20260903 한 번, STAEformer와 비교할 때 세 번이었다. DCRNN에서 TimesFM을 뺀 95% 구간은 추가 시드 20260903에서 [0.03513, 0.40700], 20260904에서 [−0.01479, 0.33926]이었다. 세 시드 모두 같은 시험을 썼다. 모델 표의 표준편차는 40개 시점, 시드 표는 세 평균 기준이다.
+
+### 모델별 MAE 차이와 95% 구간 (시드 20260902)
+
+| 비교 (앞 − 뒤) | 차이율 | 승수 | 평균 차이 | 95% 구간 | 판정 |
 |---|---:|---:|---:|---:|---|
 | Chronos-2 다변량 − Chronos-2 단변량 | −0.49% | 22/40 | −0.01327 | [−0.06386, 0.03570] | 이 패널에서 Chronos-2의 다변량 이득은 반복되지 않음 |
 | TimesFM 3 다변량 − TimesFM 3 단변량 | −1.38% | 30/40 | −0.03592 | [−0.05924, −0.01140] | 반복되는 작은 이득 |
 | TimesFM 3 다변량 − Chronos-2 다변량 | **−5.24%** | **28/40** | −0.14233 | **[−0.19343, −0.09510]** | 같은 조건에서 TimesFM 3가 낮음 |
-| STAEformer − DCRNN | +2.21% | DCRNN 23/40 | +0.06049 | [−0.10050, 0.20601] | 우열 미확정 |
-| DCRNN − TimesFM 3 다변량 | +6.05% | TimesFM 24/40 | +0.16577 | [−0.00637, 0.37115] | 평균은 TimesFM이 낮으나 **우열 미확정** |
-| STAEformer − TimesFM 3 다변량 | +8.08% | TimesFM 23/40 | +0.22626 | [0.03848, 0.44644] | 이 패널에서 TimesFM이 낮음 |
+| STAEformer − DCRNN | +5.29% | 17/40 | +0.14329 | [−0.00383, 0.32072] | 우열 미확정 |
+| DCRNN − TimesFM 3 다변량 | +5.10% | 16/40 | +0.13146 | [−0.02522, 0.32691] | 우열 미확정 |
+| STAEformer − TimesFM 3 다변량 | +10.67% | 13/40 | +0.27475 | [0.07238, 0.50833] | TimesFM이 낮음 |
 
 ![METR-LA 모델 비교](assets/timesfm3-metr-la-model-comparison.png)
 
-*그림 4. 위: 7개 방법의 40-origin 평균 MAE와 표준편차(파랑 zero-shot TimesFM 3, 주황 zero-shot Chronos-2, 초록 supervised). 아래: origin별 MAE. supervised 모델은 어려운 origin(18, 36)에서 분산이 더 컸다. 두 트랙은 학습 예산이 다르므로 한 줄의 순위표로 읽지 않는다.*
+*그림 4. 위는 40회 평균 MAE와 표준편차, 아래는 시점별 MAE다. 초록색 두 모델은 시드 20260902로 다시 학습했다.*
 
-**비용 메모.** Chronos-2는 가중치 로드 1.22초, 40-origin 추론 단변량 11.48초·다변량 11.15초였고, TimesFM 3는 40-origin 확장 실행 기준 단변량 16.82초·공동 19.59초였다. wrapper와 batch 경로가 달라 순수 kernel 속도 비교로 보지 않는다.
+**비용.** Chronos-2는 로드 1.22초, 단변량과 다변량 추론에 각각 11.48초와 11.15초가 걸렸다. TimesFM 3는 각각 16.82초와 19.59초였다. 실행 방식이 달라 속도를 직접 비교하기 어렵다.
 
 # 8. 통계 분석과 모델 비교의 해석
 
@@ -382,19 +406,19 @@ Google 고정 TimesFM source, 공식 FEV wrapper, fev 0.9.0, tasks 커밋 `ae3e1
 | METR-LA 다변량 이득 1–2% 반복 | rolling 40 + block bootstrap | **중간–강함**(이 패널 한정) |
 | 인접 > 원거리 직접 대조 | rolling 40 + block bootstrap, 구간이 0 포함 | 시사적, 미확정 |
 | TimesFM 3 > Chronos-2 (zero-shot, 같은 패널) | rolling 40 + block bootstrap | **중간–강함**(이 패널 한정) |
-| TimesFM 3 vs DCRNN | rolling 40, 1 seed, induced subgraph | 미확정 |
-| TimesFM 3 > STAEformer | rolling 40, 1 seed, induced subgraph | 이 패널 한정, 일반화 불가 |
+| TimesFM 3 vs DCRNN | 40회, 원래 시드, 16개 센서 | 우열 미확정 |
+| TimesFM 3 vs STAEformer | 40회, 원래 시드, 16개 센서 | TimesFM이 낮음 |
 | FEV 공식 수치 근접 | 결정적 재실행, fingerprint 불일치 | 근접 재현 |
 
 ## 8.2 통계적 유의성에 대한 입장
 
 - 5개·10개 origin 결과에는 정식 불확실성 구간을 붙이지 않았고, 본 연구도 거기에 유의성을 주장하지 않는다.
-- 40-origin 구간은 origin 간 자기상관을 block 7로 흡수한 근사이며 다중비교 보정을 하지 않았다. 8개 비교 중 방향이 일관된 것만 결론에 올렸고, 상한이 0에 근접한 비교(인접 − 원거리, DCRNN − TimesFM)는 **미확정**으로 남겼다.
-- 승률과 평균 차이가 엇갈리는 경우(DCRNN이 40회 중 16회만 이겼지만 구간은 0 포함)는 극단 origin에서 supervised 모델의 오차가 컸기 때문이며, 이런 경우 평균만으로 우열을 말하지 않는다.
+- 40개 시점의 자기상관을 고려해 길이 7인 블록으로 구간을 추정했다. 다중비교 보정은 하지 않았다. 평균 차이의 구간이 0을 포함하면 우열을 보류했다. 상대 차이의 분모는 각 행에서 뒤에 적은 모델의 평균 MAE다.
+- 시점별 승수는 앞 모델의 MAE가 더 낮은 횟수다. DCRNN은 TimesFM 다변량보다 16회, STAEformer는 13회 낮았다. 승수에는 각 시점의 차이 크기가 반영되지 않는다.
 
 ## 8.3 트랙 분리의 이유
 
-TimesFM 3·Chronos-2는 2,016-step context로 zero-shot 추론했고, DCRNN·STAEformer는 12-step 입력으로 최초 50%에서 수천 개 window로 학습했다. 예측에 쓰인 정보량과 학습 예산이 다르므로, supervised 모델이 더 낮으면 도메인 학습의 상한으로, zero-shot 모델이 근접하면 별도 학습 없이 얻은 효율로 해석한다. 이번에는 zero-shot TimesFM 3가 supervised 두 모델과 비슷하거나 낮은 평균 오차를 냈지만, 9절과 10절의 한계 때문에 이를 "교통 전용 모델보다 우월"로 읽지 않는다.
+TimesFM 3와 Chronos-2는 과거 2,016칸을 봤다. DCRNN과 STAEformer는 12칸을 보고 별도로 학습했다. 입력 길이와 학습 예산이 달라 이 비교를 교통 모델 전반의 순위로 해석할 수 없다.
 
 # 9. 논의: 다변량이 언제 돕고 언제 해치는가
 
@@ -469,14 +493,14 @@ METR-LA 40-origin에서 다변량 이득은 MAE 약 0.04 mph, 상대 1–2%다. 
 - **단일 holdout 결과(S0, S1)**는 1회 관측이며, Beijing 결과는 regime-shift 사례 보고로만 읽어야 한다. S0는 합성 데이터이므로 성능 증거로 세지 않는다.
 - **rolling origin의 상관**: 40개 origin은 하루 간격 비중첩이지만 7주 안에 있고, 0 결측이 없는 holdout만 선택했으므로 METR-LA 전체 시간 구간의 무작위 표본이 아니다.
 - **다중비교**: 보정하지 않았다.
-- **supervised 모델 1 seed**: 초기화 분산을 측정하지 않았다. DCRNN과 TimesFM의 구간이 0에 걸친 상태에서 seed를 늘리면 어느 쪽으로도 움직일 수 있다.
+- **시드**를 세 개로 늘렸다. 쌍별 구간은 시드 하나에서 시점 간 변동만 반영한다.
 
 ## 10.2 구성 타당성
 
-- **induced subgraph**: DCRNN·STAEformer는 207개 센서 전체가 아니라 16개 센서만으로 이루어진 부분 그래프에서 학습했다. 외부 이웃이 잘려 그래프 전용 모델에 불리할 수 있다. 공개된 DCRNN·STAEformer 표준 점수(전체 센서, 표준 split, 15·30·60분)와 이번 `2.741`, `2.802`를 **직접 비교하면 안 된다**.
+- **부분 그래프**에서 바깥 이웃이 잘려 교통 모델에 불리할 수 있다. 16개 센서의 MAE 2.707과 2.850은 전체 207개 센서의 표준 분할과 15분, 30분, 60분 점수와 직접 비교할 수 없다.
 - **context 불일치**: zero-shot 2,016 step 대 supervised 12 step. 12-step context의 foundation model ablation은 하지 않았다.
 - **사전학습 중복**: TimesFM 3·Chronos-2의 사전학습 데이터에 METR-LA 또는 유사 자료가 포함됐는지 독립적으로 확인하지 못했다. 여기서 zero-shot은 "로컬 fine-tuning 없음"을 뜻하며 학습 데이터 비중복을 보장하지 않는다.
-- **graph ridge의 튜닝 부재**: alpha와 diffusion step을 내부 validation으로 고르지 않았으므로 underfit 가능성이 있다. 진단용으로만 사용했다.
+- **회귀 모델**은 내부 학습 입력에 미래 값이 섞였고, 규제 강도와 확산 단계도 검증으로 고르지 않았다.
 
 ## 10.3 외적 타당성
 
@@ -505,7 +529,7 @@ METR-LA 40-origin에서 다변량 이득은 MAE 약 0.04 mph, 상대 1–2%다. 
 
 - **RQ1 (반복 가능한 이득)**: 예, 단 작다. METR-LA 40-origin에서 −1.38%(공동), −1.73%(인접), 구간이 0을 배제했다.
 - **RQ2 (관계 의존성)**: 부분적으로 예. 인접 입력은 개선되고 원거리 입력은 중립이었지만, 인접 − 원거리 직접 대조의 구간이 0을 살짝 포함해 확정하지 않는다. M5에서는 동일 SKU 특이성이 없었다.
-- **RQ3 (모델 비교)**: 같은 zero-shot 조건에서 Chronos-2보다 낮은 오차. DCRNN과는 미확정, STAEformer보다는 이 패널에서 낮았으나 induced subgraph·context 차이·1 seed 한계가 있다.
+- **RQ3 (모델 비교)** 같은 조건에서 TimesFM 3의 오차가 Chronos-2보다 낮았다. TimesFM의 오차는 STAEformer보다 세 시드 모두에서 낮았다. DCRNN과는 원래 시드를 포함한 두 시드에서 우열을 가리기 어려웠다. 이 결과는 선택한 16개 센서에 한정된다.
 
 보험 업무에의 적용 가능 영역은 9.5절에 가설로 정리했다. 사내 데이터 검증과 라이선스 확인 전에는 결론이 아니라 검토 항목이다.
 
@@ -515,7 +539,7 @@ METR-LA 40-origin에서 다변량 이득은 MAE 약 0.04 mph, 상대 1–2%다. 
 
 - METR-LA 207개 센서 전체와 표준 train/validation/test split
 - 15·30·60분 표준 지표
-- DCRNN·STAEformer 최소 3개 seed
+- 207개 센서에서 DCRNN과 STAEformer를 각각 세 시드 이상으로 학습
 - TimesFM 3·Chronos-2의 context 12 대 2,016 ablation
 - 데이터셋별 학습 비용과 zero-shot 추론 비용의 분리 보고
 
@@ -527,7 +551,7 @@ METR-LA 40-origin에서 다변량 이득은 MAE 약 0.04 mph, 상대 1–2%다. 
 
 | 항목 | 값 |
 |---|---|
-| 하드웨어 | Apple M4, macOS 26.5.2 (arm64), MPS 사용 가능 |
+| 하드웨어 | Apple M4, macOS 26.5.2 (교통 모델 재학습은 27.3) (arm64), MPS 사용 가능 |
 | Python / torch | 3.13.12 / 2.13.0 |
 | TimesFM 소스 | `upstream-timesfm/` 커밋 `7360853c4f8ea28bb1b3eaf5b7af2d8e6b8fcf05`, editable 설치 |
 | TimesFM 가중치 | `google/timesfm-3.0-pytorch` (Hugging Face cache 재사용, 약 1.3 GB) |
@@ -552,9 +576,11 @@ uv run python real_data_benchmarks.py --dataset both               # S1 M5·Beij
 uv run python multivariate_followup.py --dataset both --device mps # S3 M5·METR-LA rolling
 uv run python fev_subset_benchmark.py --device mps                 # S3 FEV 3 task
 uv run python metr_graph_followup.py --device mps                  # S4 40-origin + graph ridge
-uv run python metr_model_comparison.py --track all --max-epochs 50 --early-stop 8 --batch-size 256  # S5
+uv run python metr_model_comparison.py --track supervised --max-epochs 50 --early-stop 8 --batch-size 256 --output-dir artifacts/retrained
 uv run pytest -q
 ```
+
+위 명령은 S5에서 교통 모델만 다시 학습한다. 시드 20260902를 사용했다. 추가 실행은 `metr_model_comparison.py`의 `SEED`를 각각 20260903과 20260904로 바꾸고 별도 폴더에 저장했다. 블록 추출 시드는 고정했다. 통합 결과에는 기존 Chronos-2를 포함해 다른 방법의 시점별 지표를 유지했다.
 
 ## A.3 산출물
 
@@ -581,7 +607,11 @@ uv run pytest -q
 | METR-LA `metr-la.h5` | `64784b76d6fb8ec9bff4b6decafb354da2bb37840468fdccee5044e511277c05` |
 | FEV 공식 결과 CSV | `0ff232e46df6a7bc504ea288053ddae09aebcfcba9b72d90768615a6ebebcc46` |
 
-## A.5 검증 증거 (2026-09-02 16:00 KST, 본 연구 작성 시 재실행)
+## A.5 정정 검증 (2026-12-27)
+
+수정 전후 시험 정답 7,680개가 모두 일치했다. 기존 가중치와 수정 후 세 시드의 가중치를 각각 새 모델로 불러와 40회 시험을 다시 계산했다. JSON의 시점별 점수로 평균과 쌍별 구간을 재계산했다. 기존 5개 비교 방법의 지표는 그대로다.
+
+## A.6 이전 판 검증 기록 (2026-09-02 16:00 KST, 본 연구 작성 시 재실행)
 
 - `uv sync --locked`: 114개 패키지 해석, 변경 없음.
 - `uv run pytest -q`: **26 passed**.
@@ -591,7 +621,7 @@ uv run pytest -q
 - 40-origin JSON: origin 40개 정렬·비중첩(최소 간격 288), 가장 이른 context 시작 18,111, 선택 종료 17,136, 간격 975.
 - 모델 비교 JSON의 origin·타깃이 40-origin JSON과 동일. 4개 모드의 40-origin 평균 MAE를 origin별 값에서 재계산해 저장값과 소수 5자리까지 일치.
 - Beijing holdout 평균 PM2.5를 원본 CSV에서 재계산해 9.40 일치.
-- 독립 재검증에서 DCRNN·STAEformer checkpoint를 새 모델 인스턴스에 로드해 40 origin을 재평가했고, Chronos-2 재실행도 저장 JSON과 일치했다. 보고서 작성 단계에서는 모델을 재학습하지 않았다.
+- 독립 재검증에서 DCRNN·STAEformer checkpoint를 새 모델 인스턴스에 로드해 40 origin을 재평가했고, Chronos-2 재실행도 저장 JSON과 일치했다. 이는 9월 기록이다. 12월에 교통 모델만 다시 학습했다.
 - 합성 절 추가 검증: 7.1절 생성식을 `run_experiment.py`와 대조했고, 코드로 데이터를 다시 생성해 프로모션 일수(총 50, context 39, horizon 11), horizon 프로모션 상대 일자, 정답 lift 32.8/21.0, context 평균 수준을 확인했다. 모델 재실행은 하지 않았다.
 
 # 참고문헌

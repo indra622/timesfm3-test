@@ -117,11 +117,19 @@ used for Google's CSV.
 uv run python metr_graph_followup.py --device mps
 ```
 
+The graph follow-up expands METR-LA to 40 non-overlapping daily forecast origins and adds a
+context-only ridge autoregression, a DCRNN-style dual-random-walk diffusion
+ridge, and a deterministically shuffled-graph control. The graph ridge is a
+lightweight structural baseline, not a reproduction of the full recurrent
+DCRNN architecture. The three ridge baselines exclude the outer test horizon,
+but interpolating the whole context can feed an internal training label
+into a lag. Treat those separate diagnostics as provisional.
+
 To compare foundation models separately from dataset-trained traffic models on
-the same leakage-safe METR-LA target panel and 40 rolling origins:
+the same METR-LA target panel and 40 rolling origins:
 
 ```bash
-uv run python metr_model_comparison.py --track all
+uv run python metr_model_comparison.py --track all --max-epochs 50 --early-stop 8 --batch-size 256
 ```
 
 The zero-shot track compares TimesFM 3 with Chronos-2 using the same seven-day
@@ -130,18 +138,23 @@ architectures on the first half of the series and keeps their standard
 12-step-input/12-step-output setup. Because the training budgets differ, the
 artifact reports the tracks separately.
 
-The archived supervised results used interpolation across the training and
+The September supervised results used interpolation across the training and
 validation series, which could fill missing inputs using future targets.
 New runs interpolate only within each 12-step input and skip training and
 validation windows with missing targets or a sensor with no input observations.
-The 40 test origins are unchanged. Retrain both traffic models to measure
-the effect on their scores.
+The 40 test origins and all targets are unchanged. At seed 20260902,
+DCRNN test MAE changed from 2.74131 to 2.70700 mph and STAEformer from
+2.80180 to 2.85030 mph. The comparison JSON, checkpoints and plot now
+use the retrained models. Section 7.7 of the revised report gives paired
+intervals and results from two more seeds. The other five series are
+unchanged. To repeat just the corrected track in a separate directory, run
 
-This expands METR-LA to 40 non-overlapping daily forecast origins and adds a
-context-only ridge autoregression, a DCRNN-style dual-random-walk diffusion
-ridge, and a deterministically shuffled-graph control. The graph ridge is a
-lightweight structural baseline, not a reproduction of the full recurrent
-DCRNN architecture.
+```bash
+uv run python metr_model_comparison.py --track supervised --max-epochs 50 --early-stop 8 --batch-size 256 --output-dir artifacts/retrained
+```
+
+This command omits Chronos-2. The report combines the new supervised
+metrics with the archived baselines after matching sensors and origins.
 
 The first experiment downloads roughly 1.3 GB of model weights from
 `google/timesfm-3.0-pytorch`. Later runs reuse the Hugging Face cache.
@@ -163,7 +176,7 @@ The complete phase-1 study is available in both Markdown and PDF. The
 current version is v11, whose section 9.5 lists insurance use cases where
 multivariate forecasting is needed and, for each, why an advantage over
 univariate forecasting is expected, mapped to the three gain paths observed in
-the experiments. All numeric results are unchanged since v08.
+the experiments. The December correction updates the supervised METR-LA results and flags the ridge limitation.
 
 - [`docs/TimesFM 3 다변량 예측 실증 연구리포트 v11.md`](<docs/TimesFM 3 다변량 예측 실증 연구리포트 v11.md>)
 - [`docs/TimesFM 3 다변량 예측 실증 연구리포트 v11.pdf`](<docs/TimesFM 3 다변량 예측 실증 연구리포트 v11.pdf>)
